@@ -58,7 +58,28 @@ done
 if [ "$MODE" != "--local" ]; then
   # force-with-lease would refuse after someone merges a fix into the branch, which is exactly when this
   # needs to run. These branches are demo fixtures whose only correct state is the baseline.
-  for id in $ids; do git push -q --force "$REMOTE" "bug/$id:bug/$id" 2>/dev/null && echo "  pushed bug/$id"; done
+  #
+  # AND A FAILED PUSH HAS TO BE LOUD. This swallowed stderr and only printed on success, so when the
+  # pushes failed for want of a credential the script still ended with "all 8 present, shipped suite
+  # green" — true of the LOCAL branches and false of the ones a codespace clones. A run then started from
+  # a stale remote branch, its devcontainer had none of the watch tooling, and the missing terminal
+  # looked like a VS Code problem for an hour.
+  failed=0
+  for id in $ids; do
+    if err=$(git push --force "$REMOTE" "bug/$id:bug/$id" 2>&1); then
+      echo "  pushed bug/$id"
+    else
+      echo "  ✗ FAILED to push bug/$id — the remote branch is STALE and a codespace will clone the old one"
+      echo "    $(echo "$err" | tail -1)"
+      failed=1
+    fi
+  done
+  if [ "$failed" = "1" ]; then
+    echo
+    echo "  the local branches are armed; the REMOTE ones are not. A push needs a credential —"
+    echo "  GIT_ASKPASS=/path/to/askpass ./scripts/arm_demo_branches.sh"
+    exit 1
+  fi
 fi
 
 echo

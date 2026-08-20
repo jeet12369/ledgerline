@@ -9,11 +9,11 @@ A terminal titled **Watch the agent** opens by itself and attaches to the sessio
 command in. If you closed it, or opened a different terminal:
 
 ```bash
-tmux attach -t agentforge -r
+watch-agent          # or: tmux attach -t agentforge
 ```
 
-`-r` is read-only. It is a shared session — without it a stray keystroke lands in the middle of whatever
-the agent is typing.
+Scroll with the mouse wheel. (Not `-r`: a read-only client cannot send tmux any input at all, including
+the mouse, so the wheel stops working and you can only see the last screenful.)
 
 You will see each command as it is run and every test as it scrolls, including the counts:
 

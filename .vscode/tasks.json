@@ -8,11 +8,13 @@
   "version": "2.0.0",
   "tasks": [
     {
+      // NOT read-only (-r): tmux refuses ALL input from a read-only client, including the mouse, so the
+      // wheel does nothing and a viewer cannot scroll back to the reproduction going red.
       "label": "Watch the agent",
       "type": "shell",
       // Waits rather than giving up: a viewer opens the codespace while the agents are still
       // provisioning, so the session usually does not exist yet.
-      "command": "echo 'waiting for the agent to start…'; until tmux has-session -t agentforge 2>/dev/null; do sleep 2; done; clear; tmux attach -t agentforge -r",
+      "command": "echo 'waiting for the agent to start…'; until tmux has-session -t agentforge 2>/dev/null; do sleep 2; done; clear; tmux attach -t agentforge",
       "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
       "runOptions": { "runOn": "folderOpen" },
       "problemMatcher": []

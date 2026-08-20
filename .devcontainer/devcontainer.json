@@ -24,7 +24,7 @@
   // tmux, because the agent runs every command inside a named tmux session and a developer who opens
   // this codespace attaches to it to watch. Without tmux the commands still run — over a plain SSH
   // channel — and are invisible from in here, which is most of what there is to watch.
-  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq tmux && printf '#!/bin/sh\\nuntil tmux has-session -t agentforge 2>/dev/null; do sleep 2; done\\nexec tmux attach -t agentforge -r\\n' | sudo tee /usr/local/bin/watch-agent >/dev/null && sudo chmod +x /usr/local/bin/watch-agent && pip install --user -r requirements.txt coverage && git fetch origin master:master 2>/dev/null || true",
+  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq tmux && printf '#!/bin/sh\\nuntil tmux has-session -t agentforge 2>/dev/null; do sleep 2; done\\nexec tmux attach -t agentforge\\n' | sudo tee /usr/local/bin/watch-agent >/dev/null && sudo chmod +x /usr/local/bin/watch-agent && pip install --user -r requirements.txt coverage && git fetch origin master:master 2>/dev/null || true",
 
   "customizations": {
     "vscode": {
