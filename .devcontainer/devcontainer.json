@@ -1,0 +1,60 @@
+{
+  "name": "Ledgerline",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11-bookworm",
+
+  // WHY THIS FILE EXISTS
+  //
+  // Without it GitHub boots its universal image: several gigabytes of every toolchain it can think of,
+  // and a minute or more of "Setting up your codespace" before anything appears. Ledgerline needs Python
+  // and pytest. A reviewer opening an agent's branch should be looking at the diff, not at a spinner.
+  //
+  // The postCreate also fetches the default branch, which a codespace does not clone. Without it
+  // `git diff master` — the first thing anyone types when reviewing a branch — fails with
+  // "ambiguous argument 'master': unknown revision".
+  // sshd, because the base image does not ship one and GitHub's universal image does.
+  //
+  // Without it `gh codespace ssh` fails with "sshd is not installed" — and that is not a convenience:
+  // it is the channel AgentForge uses to RUN anything inside a codespace, because the Codespaces REST
+  // API has no exec endpoint. Adding a devcontainer to make the editor start faster silently disabled
+  // the feature the codespace exists to demonstrate.
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" }
+  },
+
+  // tmux, because the agent runs every command inside a named tmux session and a developer who opens
+  // this codespace attaches to it to watch. Without tmux the commands still run — over a plain SSH
+  // channel — and are invisible from in here, which is most of what there is to watch.
+  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq tmux && pip install --user -r requirements.txt && git fetch origin master:master 2>/dev/null || true",
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": {
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["tests"]
+      },
+      // Opens on load, so the first thing in view is the agent's terminal rather than an empty editor.
+      // Read-only (-r): this is a shared session, and a stray keystroke would land in the middle of
+      // whatever the agent is typing.
+      "tasks": {
+        "version": "2.0.0",
+        "tasks": [
+          {
+            "label": "Watch the agent",
+            "type": "shell",
+            // WAIT FOR THE SESSION, DO NOT GIVE UP ON IT.
+            //
+            // The first version attached once and printed "no session yet" if the run had not started —
+            // and that is the normal case, because a viewer opens the codespace while the agents are
+            // still provisioning. The terminal then sat on that message for the whole run with every
+            // command and every test scrolling past in a session nobody was attached to.
+            "command": "echo 'waiting for the agent…'; until tmux has-session -t agentforge 2>/dev/null; do sleep 2; done; echo 'attached — read-only, your keystrokes will not reach it'; tmux attach -t agentforge -r",
+            "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+            "runOptions": { "runOn": "folderOpen" },
+            "problemMatcher": []
+          }
+        ]
+      }
+    }
+  }
+}
