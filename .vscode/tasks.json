@@ -1,0 +1,21 @@
+{
+  // WHY THIS IS HERE AND NOT IN devcontainer.json
+  //
+  // It was in devcontainer.json under customizations.vscode.tasks, which VS Code does not read — the
+  // supported keys there are `settings` and `extensions`. So the task did not exist, nothing opened, and
+  // a viewer sat in a plain shell while every command and every test scrolled past in a session nobody
+  // was attached to. It looked exactly like the agents were doing nothing.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Watch the agent",
+      "type": "shell",
+      // Waits rather than giving up: a viewer opens the codespace while the agents are still
+      // provisioning, so the session usually does not exist yet.
+      "command": "echo 'waiting for the agent to start…'; until tmux has-session -t agentforge 2>/dev/null; do sleep 2; done; clear; tmux attach -t agentforge -r",
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+      "runOptions": { "runOn": "folderOpen" },
+      "problemMatcher": []
+    }
+  ]
+}
