@@ -31,7 +31,16 @@
       "extensions": ["ms-python.python"],
       "settings": {
         "python.testing.pytestEnabled": true,
-        "python.testing.pytestArgs": ["tests"]
+        "python.testing.pytestArgs": ["tests"],
+        // Codespaces opens README.md in PREVIEW on first load, and this image carries one extension
+        // (ms-python.python) — so the preview command does not exist and the first thing a visitor sees
+        // is a red error box: "command 'markdown.showPreview' not found". Nothing is broken; VS Code is
+        // asking for a feature nobody installed. Open nothing instead: the watch task takes the screen,
+        // which is what there is to look at.
+        "workbench.startupEditor": "none",
+        // The terminal is the point of this codespace, so give it room and a scrollback deep enough to
+        // hold a whole run's test output.
+        "terminal.integrated.scrollback": 20000
       }
     }
   }
