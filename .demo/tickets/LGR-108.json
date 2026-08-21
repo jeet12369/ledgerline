@@ -4,7 +4,7 @@
   "category": "Database/data handling",
   "area": "db",
   "gold": ".demo/gold/test_export_pagination.py",
-  "title": "The settlement export is silently dropping most of a merchant's transactions",
-  "details": "Northwind reconciled our settlement export against their own records and found it short.\n\nTheir account has 8 settled transactions for the period. The export produced 3 of them. No error, no\nwarning \u2014 the file is just short, and it has been short for at least six weeks.\n\nWe reproduced it on a test merchant: with 30 transactions where every third one is settled, the export\nreturns the first few and then stops. The rows it does return are correct and in the right order; it is\nthe ones after a certain point that never appear.\n\nMerchants whose transactions are ALL settled get a complete export, which is why our own reconciliation\nchecks never caught it \u2014 the test merchants we use are all fully settled.\n\nThe export appears to give up early rather than paging to the end of the data.",
+  "title": "Settlement export is short \u2014 merchant reconciled it and found missing transactions",
+  "details": "Northwind reconciled our settlement export against their own records and it doesn't match.\n\nThey have 8 settled transactions for the period. Our export gave them 3. No error, no warning, nothing in\nthe logs I can find \u2014 the file is just short. They think it's been short for about six weeks.\n\nThe rows that ARE in the file are correct and in the right order. It's the rest that never turn up.\n\nI tried it on a test merchant with a mix of settled and unsettled transactions and saw the same thing.\nA merchant whose transactions are all settled seems to come out complete, which is probably why nobody\ncaught this internally.",
   "branch": "bug/lgr-108"
 }

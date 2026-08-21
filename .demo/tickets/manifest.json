@@ -9,7 +9,7 @@
       "category": "Financial/business logic",
       "area": "fees",
       "gold": ".demo/gold/test_fees_tiered.py",
-      "title": "Large payouts are being overcharged on the tiered fee schedule",
+      "title": "Our fee on a large payment doesn't match our contract",
       "branch": "bug/lgr-101"
     },
     {
@@ -18,7 +18,7 @@
       "category": "Financial/business logic (rounding)",
       "area": "refunds",
       "gold": ".demo/gold/test_refund_allocation.py",
-      "title": "Split refunds return one cent less than the customer was promised",
+      "title": "Refund confirmation says 10.00 but the customer was credited 9.99",
       "branch": "bug/lgr-102"
     },
     {
@@ -27,7 +27,7 @@
       "category": "Validation",
       "area": "validation",
       "gold": ".demo/gold/test_iban_unsupported_country.py",
-      "title": "Payout to a Maltese account was accepted at onboarding and bounced days later",
+      "title": "Payout bounced days after we accepted the account at onboarding",
       "branch": "bug/lgr-103"
     },
     {
@@ -36,7 +36,7 @@
       "category": "API/backend behaviour",
       "area": "api",
       "gold": ".demo/gold/test_idempotency_key_order.py",
-      "title": "Retrying a payment with the same Idempotency-Key returns 409 and the payment is stuck",
+      "title": "Retrying a timed-out payment with the same Idempotency-Key gets rejected",
       "branch": "bug/lgr-104"
     },
     {
@@ -45,7 +45,7 @@
       "category": "Transaction/payment logic",
       "area": "payments",
       "gold": ".demo/gold/test_capture_over_authorization.py",
-      "title": "A merchant captured 160.00 against a 100.00 authorization",
+      "title": "We accepted captures totalling more than the authorization",
       "branch": "bug/lgr-105"
     },
     {
@@ -54,7 +54,7 @@
       "category": "Date/time and reporting",
       "area": "reporting",
       "gold": ".demo/gold/test_period_month_end.py",
-      "title": "February statements cover 30 days and spill into March",
+      "title": "February statements include days that are also on the March statement",
       "branch": "bug/lgr-106"
     },
     {
@@ -63,7 +63,7 @@
       "category": "Error handling",
       "area": "fx",
       "gold": ".demo/gold/test_fx_missing_rate.py",
-      "title": "A USD payment settled to a Swedish merchant at a 1:1 rate",
+      "title": "A merchant settling in SEK was paid as if 1 USD = 1 SEK",
       "branch": "bug/lgr-107"
     },
     {
@@ -72,7 +72,7 @@
       "category": "Database/data handling",
       "area": "db",
       "gold": ".demo/gold/test_export_pagination.py",
-      "title": "The settlement export is silently dropping most of a merchant's transactions",
+      "title": "Settlement export is short \u2014 merchant reconciled it and found missing transactions",
       "branch": "bug/lgr-108"
     }
   ],
