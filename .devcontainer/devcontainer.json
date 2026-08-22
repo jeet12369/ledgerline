@@ -1,55 +1,29 @@
 {
   "name": "Ledgerline",
-  "image": "mcr.microsoft.com/devcontainers/python:3.11-bookworm",
-
-  // WHY THIS FILE EXISTS
+  // A SMALL BASE IMAGE, BECAUSE THE PULL IS THE WAIT.
   //
-  // Without it GitHub boots its universal image: several gigabytes of every toolchain it can think of,
-  // and a minute or more of "Setting up your codespace" before anything appears. Ledgerline needs Python
-  // and pytest. A reviewer opening an agent's branch should be looking at the diff, not at a spinner.
-  //
-  // The postCreate also fetches the default branch, which a codespace does not clone. Without it
-  // `git diff master` — the first thing anyone types when reviewing a branch — fails with
-  // "ambiguous argument 'master': unknown revision".
-  // sshd, because the base image does not ship one and GitHub's universal image does.
-  //
-  // Without it `gh codespace ssh` fails with "sshd is not installed" — and that is not a convenience:
-  // it is the channel AgentForge uses to RUN anything inside a codespace, because the Codespaces REST
-  // API has no exec endpoint. Adding a devcontainer to make the editor start faster silently disabled
-  // the feature the codespace exists to demonstrate.
+  // Measured from a real creation log: of 101s to Available, ~76s was pulling
+  // mcr.microsoft.com/devcontainers/python:3.11-bookworm and ~10s was building the sshd feature onto it.
+  // Nothing else came close. python:3.11-slim-bookworm is an order of magnitude smaller; common-utils
+  // puts back the one thing the slim image lacks that everything here depends on (a non-root user with
+  // sudo, and git).
+  "image": "python:3.11-slim-bookworm",
   "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": false, "installOhMyZsh": false, "upgradePackages": false,
+      "username": "vscode", "userUid": "1000", "userGid": "1000"
+    },
+    "ghcr.io/devcontainers/features/git:1": { "version": "os-provided" },
     "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" }
   },
-
-  // tmux, because the agent runs every command inside a named tmux session and a developer who opens
-  // this codespace attaches to it to watch. Without tmux the commands still run — over a plain SSH
-  // channel — and are invisible from in here, which is most of what there is to watch.
-  // EVERYTHING HERE RUNS BEFORE GITHUB CALLS THE CODESPACE "Available", AND THE AGENT WAITS FOR THAT.
-  //
-  // Measured on a real run: the link appears at +6s and the first agent starts at +150s — 121s of which
-  // is this container coming up. Nothing after it is slow (the entire rest of the lane is ~130s), so this
-  // command is most of what a person watching is waiting through.
-  //
-  // The apt install and the pip install do not need each other, and running them one after the other cost
-  // the sum of two network-bound minutes-long-ish operations for no reason. They now run CONCURRENTLY and
-  // the command waits for both; failure of either still surfaces, because `wait` returns their status and
-  // the `set -e` shell stops on it.
   "postCreateCommand": "bash -lc 'set -e; { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tmux; } & APT=$!; pip install --user -q -r requirements.txt coverage & PIP=$!; wait $APT; wait $PIP; printf \"#!/bin/sh\\nuntil tmux has-session -t agentforge 2>/dev/null; do sleep 2; done\\nexec tmux attach -t agentforge\\n\" | sudo tee /usr/local/bin/watch-agent >/dev/null; sudo chmod +x /usr/local/bin/watch-agent; git fetch origin master:master 2>/dev/null || true'",
-
   "customizations": {
     "vscode": {
       "extensions": ["ms-python.python"],
       "settings": {
         "python.testing.pytestEnabled": true,
         "python.testing.pytestArgs": ["tests"],
-        // Codespaces opens README.md in PREVIEW on first load, and this image carries one extension
-        // (ms-python.python) — so the preview command does not exist and the first thing a visitor sees
-        // is a red error box: "command 'markdown.showPreview' not found". Nothing is broken; VS Code is
-        // asking for a feature nobody installed. Open nothing instead: the watch task takes the screen,
-        // which is what there is to look at.
         "workbench.startupEditor": "none",
-        // The terminal is the point of this codespace, so give it room and a scrollback deep enough to
-        // hold a whole run's test output.
         "terminal.integrated.scrollback": 20000
       }
     }
