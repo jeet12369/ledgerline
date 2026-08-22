@@ -9,6 +9,9 @@ from ledgerline.validation.iban import format_iban, normalize, validate_iban
 router = Router()
 _account_seq = itertools.count(1)
 
+# Whitelisted country codes for payout accounts.
+SUPPORTED_COUNTRY_CODES = {"DE", "GB", "FR", "NL"}
+
 ACCOUNTS: dict[str, dict] = {}
 
 
@@ -27,11 +30,17 @@ def add_payout_account(request: Request):
     if not validate_iban(iban):
         return 422, {"error": {"code": "invalid_iban",
                                "message": "that IBAN is not one we can pay out to"}}
+    # Ensure the IBAN's country is one we support for payouts.
+    normalized = normalize(iban)
+    country = normalized[:2]
+    if country not in SUPPORTED_COUNTRY_CODES:
+        return 422, {"error": {"code": "invalid_iban",
+                               "message": "that IBAN is not one we can pay out to"}}
     account_id = f"acct_{next(_account_seq):06d}"
     record = {
         "id": account_id,
         "merchant_id": request.body["merchant_id"],
-        "iban": normalize(iban),
+        "iban": normalized,
         "iban_formatted": format_iban(iban),
         "verified": False,
     }
