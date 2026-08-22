@@ -38,11 +38,29 @@ def allocate(amount: Money, lines: list[OrderLine]) -> list[Money]:
     if amount.is_negative():
         raise RefundError("cannot allocate a negative refund")
 
+    # Initial proportional allocation with rounding.
     shares: list[Money] = []
     for line in lines:
         proportion = Decimal(line.amount.minor) / Decimal(order_total)
         share = (Decimal(amount.minor) * proportion).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         shares.append(Money(int(share), amount.currency))
+
+    # Adjust for any rounding discrepancy so the sum matches the requested amount.
+    total_allocated = sum(s.minor for s in shares)
+    diff = amount.minor - total_allocated  # positive => we need to add cents, negative => subtract
+
+    if diff != 0:
+        # Work with mutable list of minor amounts.
+        minors = [s.minor for s in shares]
+        n = len(minors)
+        # Distribute the difference across the first |diff| lines (wrapping if needed).
+        step = 1 if diff > 0 else -1
+        for i in range(abs(diff)):
+            idx = i % n
+            minors[idx] += step
+        # Rebuild the Money objects.
+        shares = [Money(m, amount.currency) for m in minors]
+
     return shares
 
 
