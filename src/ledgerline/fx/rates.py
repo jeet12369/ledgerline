@@ -14,14 +14,14 @@ from ledgerline.core.money import Money
 
 
 class RateUnavailable(LookupError):
-    """No rate for this pair on this date. The caller must decide what to do — hold the payment, use a
-    different corridor, or fail the request. It is not something this module can paper over."""
+    """No rate for this pair on this date. The caller must decide what to do — hold the payment,
+    use a different corridor, or fail the request. It is not something this module can paper over."""
 
 
 @dataclass
 class RateTable:
     """Mid-market rates, keyed by (base, quote). Rates are expressed in MAJOR units."""
-    as_of: date
+    as_of: date = field(default_factory=date.today)
     rates: dict[tuple[str, str], Decimal] = field(default_factory=dict)
 
     def put(self, base: str, quote: str, rate: str | Decimal) -> None:
@@ -37,7 +37,7 @@ class RateTable:
             inverse = self.rates.get((quote, base))
             if inverse is not None and inverse != 0:
                 return Decimal("1") / inverse
-            return Decimal("1")
+            raise RateUnavailable(f"no rate for {base}/{quote} on {self.as_of}")
 
     def has(self, base: str, quote: str) -> bool:
         base, quote = base.upper(), quote.upper()
@@ -54,7 +54,7 @@ def convert(amount: Money, to_currency: str, table: RateTable) -> Money:
     dst = get_currency(to_currency)
     if src.code == dst.code:
         return amount
-    rate = table.get(src.code, dst.code)
+    rate = table.get(src.code, dst.code)  # may raise RateUnavailable
     major = Decimal(amount.minor) / (10 ** src.exponent)
     converted = major * rate
     return Money.from_major(converted, dst.code)
