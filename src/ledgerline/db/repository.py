@@ -66,21 +66,29 @@ class TransactionRepository:
     def list_settled(self, merchant_id: str, *, limit: int = 50, offset: int = 0) -> list[Transaction]:
         """One page of this merchant's SETTLED transactions, oldest first.
 
-        Used by the settlement export, which pages until it receives fewer rows than it asked for.
+        The status filter lives in the SQL itself, not in a Python filter applied after LIMIT/OFFSET —
+        otherwise an unsettled row occupying a slot in the window silently shrinks the page.
         """
         rows = self.conn.execute(
-            "SELECT * FROM transactions WHERE merchant_id = ? "
+            "SELECT * FROM transactions WHERE merchant_id = ? AND status = 'settled' "
             "ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?",
             (merchant_id, limit, offset)).fetchall()
-        return [Transaction.from_row(r) for r in rows if r["status"] == "settled"]
+        return [Transaction.from_row(r) for r in rows]
 
     def export_settled(self, merchant_id: str, *, page_size: int = 50) -> list[Transaction]:
-        """Every settled transaction for a merchant, walked one page at a time."""
+        """Every settled transaction for a merchant, walked one page at a time.
+
+        Each request asks for one row more than `page_size`. If that extra row comes back, there is at
+        least one more settled row waiting, so the export takes another page starting where this one
+        left off; if it doesn't, this page is the last one and no further query is needed to confirm it.
+        """
         out: list[Transaction] = []
         offset = 0
         while True:
-            page = self.list_settled(merchant_id, limit=page_size, offset=offset)
-            out.extend(page)
-            if len(page) < page_size:
+            page = self.list_settled(merchant_id, limit=page_size + 1, offset=offset)
+            if len(page) > page_size:
+                out.extend(page[:page_size])
+                offset += page_size
+            else:
+                out.extend(page)
                 return out
-            offset += page_size
