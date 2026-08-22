@@ -4,3 +4,9 @@ __pycache__/
 *.egg-info/
 .venv/
 .agentforge-venv/
+
+# produced by the maintenance lane while it runs the suite — not project files
+.coverage
+.coverage.*
+.coverage_oracle.json
+htmlcov/

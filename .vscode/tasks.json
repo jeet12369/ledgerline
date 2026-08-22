@@ -8,6 +8,22 @@
   "version": "2.0.0",
   "tasks": [
     {
+      // OPEN WHAT THE AGENTS TOUCHED, WHEN THE EDITOR IS ACTUALLY THERE.
+      //
+      // The lane already calls `code --goto <file>` as it works, and that is right while somebody is
+      // watching live. But a codespace opened AFTERWARDS starts a brand-new editor with no tabs, so
+      // every one of those calls went to a window that no longer exists — and the first thing a visitor
+      // saw was the README preview, with the fix, the failing test and the regression test nowhere in
+      // sight. `runOn: folderOpen` runs when the editor IS there. Files come from the agent's own
+      // commits, so this opens exactly what changed and nothing else.
+      "label": "Show the agent's changes",
+      "type": "shell",
+      "command": "cd /workspaces/ledgerline && base=$(git log --author=AgentForge --format=%H | tail -1) && if [ -n \"$base\" ]; then for f in $(git diff --name-only \"$base~1\" HEAD 2>/dev/null | head -6); do [ -f \"$f\" ] && code --reuse-window \"$f\" 2>/dev/null; done; fi; exit 0",
+      "presentation": { "reveal": "never", "panel": "shared" },
+      "runOptions": { "runOn": "folderOpen" },
+      "problemMatcher": []
+    },
+    {
       // NOT read-only (-r): tmux refuses ALL input from a read-only client, including the mouse, so the
       // wheel does nothing and a viewer cannot scroll back to the reproduction going red.
       "label": "Watch the agent",
