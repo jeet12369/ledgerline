@@ -9,7 +9,7 @@ that appears or disappears here is a real cent that will not reconcile.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 from ledgerline.core.money import Money
 
@@ -38,12 +38,34 @@ def allocate(amount: Money, lines: list[OrderLine]) -> list[Money]:
     if amount.is_negative():
         raise RefundError("cannot allocate a negative refund")
 
-    shares: list[Money] = []
+    # First compute each line's raw (fractional) share.
+    raw_shares: list[Decimal] = []
     for line in lines:
         proportion = Decimal(line.amount.minor) / Decimal(order_total)
-        share = (Decimal(amount.minor) * proportion).quantize(Decimal(1), rounding=ROUND_HALF_UP)
-        shares.append(Money(int(share), amount.currency))
-    return shares
+        raw_share = Decimal(amount.minor) * proportion
+        raw_shares.append(raw_share)
+
+    # Floor each share to whole minor units and keep the remainders.
+    floor_shares: list[int] = []
+    remainders: list[tuple[int, Decimal]] = []  # (index, remainder)
+    for idx, raw in enumerate(raw_shares):
+        floor = int(raw.quantize(Decimal(1), rounding=ROUND_DOWN))
+        remainder = raw - Decimal(floor)
+        floor_shares.append(floor)
+        remainders.append((idx, remainder))
+
+    # Distribute any missing cents to the lines with the largest remainders.
+    allocated_sum = sum(floor_shares)
+    missing = amount.minor - allocated_sum  # guaranteed >= 0
+    if missing > 0:
+        # Sort by remainder descending; if equal, preserve original order.
+        remainders.sort(key=lambda x: x[1], reverse=True)
+        for i in range(missing):
+            idx, _ = remainders[i]
+            floor_shares[idx] += 1
+
+    # Convert to Money objects.
+    return [Money(share, amount.currency) for share in floor_shares]
 
 
 def refund(amount: Money, lines: list[OrderLine], *, already_refunded: Money | None = None) -> dict:
@@ -53,7 +75,8 @@ def refund(amount: Money, lines: list[OrderLine], *, already_refunded: Money | N
     if (paid + amount).minor > order_total.minor:
         raise RefundError(
             f"refunding {amount} would exceed the order total {order_total} "
-            f"(already refunded {paid})")
+            f"(already refunded {paid})"
+        )
     shares = allocate(amount, lines)
     return {
         "requested": amount,
