@@ -69,18 +69,29 @@ class TransactionRepository:
         Used by the settlement export, which pages until it receives fewer rows than it asked for.
         """
         rows = self.conn.execute(
-            "SELECT * FROM transactions WHERE merchant_id = ? "
+            "SELECT * FROM transactions WHERE merchant_id = ? AND status = 'settled' "
             "ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?",
             (merchant_id, limit, offset)).fetchall()
-        return [Transaction.from_row(r) for r in rows if r["status"] == "settled"]
+        return [Transaction.from_row(r) for r in rows]
 
     def export_settled(self, merchant_id: str, *, page_size: int = 50) -> list[Transaction]:
         """Every settled transaction for a merchant, walked one page at a time."""
         out: list[Transaction] = []
         offset = 0
         while True:
-            page = self.list_settled(merchant_id, limit=page_size, offset=offset)
+            # Fetch one extra row to detect if another page exists without issuing an empty query.
+            rows = self.conn.execute(
+                "SELECT * FROM transactions WHERE merchant_id = ? AND status = 'settled' "
+                "ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?",
+                (merchant_id, page_size + 1, offset)).fetchall()
+            # Convert only the first `page_size` rows to Transaction objects.
+            page = [Transaction.from_row(r) for r in rows[:page_size]]
             out.extend(page)
-            if len(page) < page_size:
-                return out
+
+            # If we received fewer rows than `page_size + 1`, there are no more settled rows.
+            if len(rows) <= page_size:
+                break
+
             offset += page_size
+
+        return out
