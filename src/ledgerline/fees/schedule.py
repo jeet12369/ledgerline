@@ -74,9 +74,27 @@ def calculate_fee(amount: Money, schedule: FeeSchedule | str = STANDARD) -> Mone
     if amount.is_zero():
         return Money.zero(amount.currency)
 
-    rate = sched.rate_for(amount)
-    variable = amount.apply_rate(rate)
-    return Money(variable.minor + sched.fixed_minor, amount.currency)
+    # Compute the variable fee marginally across tiers.
+    remaining = amount.minor
+    prev_limit = 0
+    variable_fee = Money.zero(amount.currency)
+
+    for tier in sched.tiers:
+        # Determine the upper bound for this tier in minor units.
+        tier_limit = tier.upto_minor if tier.upto_minor is not None else prev_limit + remaining
+        # Portion of the amount that belongs to this tier.
+        portion = min(remaining, tier_limit - prev_limit)
+        if portion <= 0:
+            break
+        portion_money = Money(portion, amount.currency)
+        variable_fee = variable_fee + portion_money.apply_rate(tier.rate)
+        remaining -= portion
+        prev_limit = tier_limit
+        if remaining <= 0:
+            break
+
+    total_minor = variable_fee.minor + sched.fixed_minor
+    return Money(total_minor, amount.currency)
 
 
 def effective_rate(amount: Money, schedule: FeeSchedule | str = STANDARD) -> Decimal:
