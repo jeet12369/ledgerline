@@ -24,7 +24,17 @@
   // tmux, because the agent runs every command inside a named tmux session and a developer who opens
   // this codespace attaches to it to watch. Without tmux the commands still run — over a plain SSH
   // channel — and are invisible from in here, which is most of what there is to watch.
-  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq tmux && printf '#!/bin/sh\\nuntil tmux has-session -t agentforge 2>/dev/null; do sleep 2; done\\nexec tmux attach -t agentforge\\n' | sudo tee /usr/local/bin/watch-agent >/dev/null && sudo chmod +x /usr/local/bin/watch-agent && pip install --user -r requirements.txt coverage && git fetch origin master:master 2>/dev/null || true",
+  // EVERYTHING HERE RUNS BEFORE GITHUB CALLS THE CODESPACE "Available", AND THE AGENT WAITS FOR THAT.
+  //
+  // Measured on a real run: the link appears at +6s and the first agent starts at +150s — 121s of which
+  // is this container coming up. Nothing after it is slow (the entire rest of the lane is ~130s), so this
+  // command is most of what a person watching is waiting through.
+  //
+  // The apt install and the pip install do not need each other, and running them one after the other cost
+  // the sum of two network-bound minutes-long-ish operations for no reason. They now run CONCURRENTLY and
+  // the command waits for both; failure of either still surfaces, because `wait` returns their status and
+  // the `set -e` shell stops on it.
+  "postCreateCommand": "bash -lc 'set -e; { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tmux; } & APT=$!; pip install --user -q -r requirements.txt coverage & PIP=$!; wait $APT; wait $PIP; printf \"#!/bin/sh\\nuntil tmux has-session -t agentforge 2>/dev/null; do sleep 2; done\\nexec tmux attach -t agentforge\\n\" | sudo tee /usr/local/bin/watch-agent >/dev/null; sudo chmod +x /usr/local/bin/watch-agent; git fetch origin master:master 2>/dev/null || true'",
 
   "customizations": {
     "vscode": {
