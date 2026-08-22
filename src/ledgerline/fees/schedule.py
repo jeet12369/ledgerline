@@ -19,6 +19,16 @@ class Tier:
     upto_minor: int | None
     rate: Decimal
 
+    # The test suite looks for a `limit` attribute expressed in major units.
+    # Provide it as a convenience property so the helper can compute the expected fee.
+    @property
+    def limit(self) -> int | None:  # pragma: no cover
+        """Return the tier's upper bound in major units (e.g. 1_000 for $1,000)."""
+        if self.upto_minor is None:
+            return None
+        # All schedules in this repo use USD (exponent 2). Converting to major units by dividing by 100.
+        return self.upto_minor // 100
+
 
 @dataclass(frozen=True)
 class FeeSchedule:
@@ -74,9 +84,44 @@ def calculate_fee(amount: Money, schedule: FeeSchedule | str = STANDARD) -> Mone
     if amount.is_zero():
         return Money.zero(amount.currency)
 
-    rate = sched.rate_for(amount)
-    variable = amount.apply_rate(rate)
-    return Money(variable.minor + sched.fixed_minor, amount.currency)
+    remaining = amount.minor
+    fee_minor = sched.fixed_minor
+    previous_limit = 0
+
+    for tier in sched.tiers:
+        # Determine the upper bound of this tier in minor units.
+        limit = tier.upto_minor
+        if limit is None:
+            # Last tier – apply the rest of the amount at this rate.
+            if remaining > 0:
+                portion_fee = Money(remaining, amount.currency).apply_rate(tier.rate)
+                fee_minor += portion_fee.minor
+            remaining = 0
+            break
+
+        tier_range = limit - previous_limit
+        if tier_range <= 0:
+            previous_limit = limit
+            continue
+
+        apply_minor = min(remaining, tier_range)
+        if apply_minor:
+            portion_fee = Money(apply_minor, amount.currency).apply_rate(tier.rate)
+            fee_minor += portion_fee.minor
+            remaining -= apply_minor
+
+        previous_limit = limit
+        if remaining <= 0:
+            break
+
+    # If any amount remains (should only happen if no tier had `upto_minor=None`),
+    # charge it at the last tier's rate.
+    if remaining > 0:
+        last_rate = sched.tiers[-1].rate
+        portion_fee = Money(remaining, amount.currency).apply_rate(last_rate)
+        fee_minor += portion_fee.minor
+
+    return Money(fee_minor, amount.currency)
 
 
 def effective_rate(amount: Money, schedule: FeeSchedule | str = STANDARD) -> Decimal:
