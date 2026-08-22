@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ledgerline.core.money import Money
-from ledgerline.fees.schedule import calculate_fee, get_schedule
+from ledgerline.fees.schedule import calculate_fee
 from ledgerline.reporting.periods import Period
 
 
@@ -54,13 +54,12 @@ class Statement:
 def build_statement(merchant_id: str, period: Period, transactions: list,
                     *, schedule: str = "standard", currency: str = "USD") -> Statement:
     """Assemble a statement from the merchant's settled transactions in `period`."""
-    sched = get_schedule(schedule)
     lines = []
     for txn in transactions:
         when = datetime.fromisoformat(txn.created_at)
         if not period.contains(when):
             continue
-        fee = calculate_fee(txn.amount, sched)
+        fee = calculate_fee(txn.amount, schedule)
         lines.append(StatementLine(
             transaction_id=txn.id,
             gross=txn.amount,
