@@ -39,7 +39,7 @@ STANDARD = FeeSchedule(
     tiers=(
         Tier(upto_minor=100_000, rate=Decimal("0.029")),      # up to 1,000.00 → 2.9%
         Tier(upto_minor=1_000_000, rate=Decimal("0.024")),    # up to 10,000.00 → 2.4%
-        Tier(upto_minor=None, rate=Decimal("0.018")),         # above that → 1.8%
+        Tier(upto_minor=None, rate=Decimal("0.016")),         # above that → 1.6%
     ),
     fixed_minor=30,
 )
