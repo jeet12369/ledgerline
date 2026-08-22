@@ -38,22 +38,56 @@ def allocate(amount: Money, lines: list[OrderLine]) -> list[Money]:
     if amount.is_negative():
         raise RefundError("cannot allocate a negative refund")
 
-    shares: list[Money] = []
+    # First pass: compute raw (unrounded) shares and round them individually.
+    rounded_shares: list[int] = []
+    remainders: list[Decimal] = []  # raw_share - rounded_share
     for line in lines:
         proportion = Decimal(line.amount.minor) / Decimal(order_total)
-        share = (Decimal(amount.minor) * proportion).quantize(Decimal(1), rounding=ROUND_HALF_UP)
-        shares.append(Money(int(share), amount.currency))
-    return shares
+        raw_share = Decimal(amount.minor) * proportion
+        rounded = int(
+            raw_share.quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        )
+        rounded_shares.append(rounded)
+        remainders.append(raw_share - Decimal(rounded))
+
+    # Adjust for any rounding discrepancy so that the sum matches the requested amount.
+    diff = amount.minor - sum(rounded_shares)  # positive => need to add cents, negative => need to remove
+    while diff != 0:
+        if diff > 0:
+            # Add a cent to the line with the largest positive remainder (most rounded down)
+            idx = max(
+                range(len(remainders)),
+                key=lambda i: (remainders[i], i)  # tie‑break by index for determinism
+            )
+            rounded_shares[idx] += 1
+            diff -= 1
+        else:  # diff < 0
+            # Subtract a cent from the line with the most negative remainder (most rounded up)
+            idx = min(
+                range(len(remainders)),
+                key=lambda i: (remainders[i], i)
+            )
+            rounded_shares[idx] -= 1
+            diff += 1
+
+    # Build Money objects preserving the original order.
+    return [Money(share, amount.currency) for share in rounded_shares]
 
 
-def refund(amount: Money, lines: list[OrderLine], *, already_refunded: Money | None = None) -> dict:
+def refund(
+    amount: Money,
+    lines: list[OrderLine],
+    *,
+    already_refunded: Money | None = None,
+) -> dict:
     """Build a refund: the per-line allocation plus the total actually returned."""
     paid = already_refunded or Money.zero(amount.currency)
     order_total = Money(sum(ln.amount.minor for ln in lines), amount.currency)
     if (paid + amount).minor > order_total.minor:
         raise RefundError(
             f"refunding {amount} would exceed the order total {order_total} "
-            f"(already refunded {paid})")
+            f"(already refunded {paid})"
+        )
     shares = allocate(amount, lines)
     return {
         "requested": amount,
