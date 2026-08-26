@@ -13,7 +13,7 @@ MONTHLY_WAIVER_THRESHOLD = Decimal("500.00")
 
 def qualifies_for_waiver(monthly_spend: Decimal,
                          threshold: Decimal = MONTHLY_WAIVER_THRESHOLD) -> bool:
-    return to_cents(monthly_spend) >= to_cents(threshold)
+    return to_cents(monthly_spend) > to_cents(threshold)
 
 
 def monthly_fee(monthly_spend: Decimal, base_fee: Decimal = Decimal("9.99")) -> Decimal:
