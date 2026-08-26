@@ -1,0 +1,10 @@
+{
+  "id": "LGR-101",
+  "difficulty": "L2",
+  "category": "Financial/business logic",
+  "area": "fees",
+  "gold": ".demo/gold/test_fees_tiered.py",
+  "title": "Our fee on a large payment doesn't match our contract",
+  "details": "Northwind Trading have disputed their February invoice and I can't explain it to them.\n\nThey ran one payment of USD 50,000.00 and we charged USD 900.30 in processing fees. Their finance\ndirector says that is not what their pricing schedule says it should be, and having read the schedule\nmyself I can't tell them he's wrong.\n\nHe also said something I didn't follow \u2014 that a payment of 9,999 and one of 10,001 come out at \"wildly\ndifferent\" effective rates, and asked whether we're pricing them the way the contract describes at all.\n\nTheir smaller payments have never been queried, and most of what they send us is small, so I don't know\nhow long this has been going on. Could someone check the fee we charged against their contract?",
+  "branch": "bug/lgr-101"
+}

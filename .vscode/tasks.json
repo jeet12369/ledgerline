@@ -1,0 +1,51 @@
+{
+  // WHY THIS IS HERE AND NOT IN devcontainer.json
+  //
+  // It was in devcontainer.json under customizations.vscode.tasks, which VS Code does not read — the
+  // supported keys there are `settings` and `extensions`. So the task did not exist, nothing opened, and
+  // a viewer sat in a plain shell while every command and every test scrolled past in a session nobody
+  // was attached to. It looked exactly like the agents were doing nothing.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // OPEN WHAT THE AGENTS TOUCHED, WHEN THE EDITOR IS ACTUALLY THERE.
+      //
+      // The lane already calls `code --goto <file>` as it works, and that is right while somebody is
+      // watching live. But a codespace opened AFTERWARDS starts a brand-new editor with no tabs, so
+      // every one of those calls went to a window that no longer exists — and the first thing a visitor
+      // saw was the README preview, with the fix, the failing test and the regression test nowhere in
+      // sight. `runOn: folderOpen` runs when the editor IS there. Files come from the agent's own
+      // commits, so this opens exactly what changed and nothing else.
+      "label": "Show the agent's changes",
+      "type": "shell",
+      "command": "cd /workspaces/ledgerline && base=$(git log --author=AgentForge --format=%H | tail -1) && if [ -n \"$base\" ]; then for f in $(git diff --name-only \"$base~1\" HEAD 2>/dev/null | head -6); do [ -f \"$f\" ] && code --reuse-window \"$f\" 2>/dev/null; done; fi; exit 0",
+      "presentation": { "reveal": "never", "panel": "shared" },
+      "runOptions": { "runOn": "folderOpen" },
+      "problemMatcher": []
+    },
+    {
+      // NOT read-only (-r): tmux refuses ALL input from a read-only client, including the mouse, so the
+      // wheel does nothing and a viewer cannot scroll back to the reproduction going red.
+      "label": "Watch the agent",
+      "type": "shell",
+      // WAIT, BUT NOT FOREVER — AND SAY WHICH KIND OF CODESPACE THIS IS.
+      //
+      // There are two, and they look identical when you open them:
+      //
+      //   · one the AGENTS work inside (the --codespace driver). A tmux session appears within a minute
+      //     or two and this attaches to it. That is the live view.
+      //   · one opened from the platform's "Open developer workspace" link, which is a FRESH CLONE of the
+      //     finished branch. The agents ran in the platform's own sandbox and never came here, so no
+      //     session will ever appear.
+      //
+      // The old command was `until tmux has-session; do sleep 2; done` — in the second case that waits for
+      // something which cannot happen, leaving "waiting for the agent to start…" on screen indefinitely
+      // while the agents' actual work sat right there in git, unmentioned. Wait ~3 minutes, then stop and
+      // show what this checkout really contains.
+      "command": "echo 'looking for a live agent session…'; for i in $(seq 1 90); do if tmux has-session -t agentforge 2>/dev/null; then clear; exec tmux attach -t agentforge; fi; sleep 2; done; clear; echo '-- No live agent session in this codespace.'; echo; echo 'The agents did not run HERE. This is a fresh checkout of the branch they produced,'; echo 'so their work is in git rather than in a terminal:'; echo; git --no-pager log --oneline -5; echo; echo '-- Files they changed:'; git --no-pager diff --stat origin/master...HEAD 2>/dev/null || git --no-pager show --stat --format= HEAD; echo; echo '-- The tests they wrote, run here and now:'; python -m pytest tests -q 2>&1 | tail -12; echo; exec bash",
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+      "runOptions": { "runOn": "folderOpen" },
+      "problemMatcher": []
+    }
+  ]
+}

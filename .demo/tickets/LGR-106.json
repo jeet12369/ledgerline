@@ -1,0 +1,10 @@
+{
+  "id": "LGR-106",
+  "difficulty": "L1",
+  "category": "Date/time and reporting",
+  "area": "reporting",
+  "gold": ".demo/gold/test_period_month_end.py",
+  "title": "February statements include days that are also on the March statement",
+  "details": "Found this closing the February books.\n\nThe February 2024 statement is labelled 2024-02-01..2024-03-02 and includes the 1st and 2nd of March.\nThose same two days also appear on the March statement, so for every affected merchant two days of\ntransactions are counted twice across the two documents.\n\nIt isn't only February \u2014 April looks wrong too (2024-04-01..2024-05-01), and I spot-checked June,\nSeptember and November and they're the same. January and March look right.\n\nEvery merchant statement for those periods is wrong, and some have already gone out.",
+  "branch": "bug/lgr-106"
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+.agentforge-venv/
+
+# produced by the maintenance lane while it runs the suite — not project files
+.coverage
+.coverage.*
+.coverage_oracle.json
+htmlcov/

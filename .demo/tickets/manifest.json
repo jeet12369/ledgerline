@@ -1,0 +1,81 @@
+{
+  "repo": "jeet-1236/ledgerline",
+  "baseline_branch": "master",
+  "baseline_tag": "demo-baseline",
+  "tickets": [
+    {
+      "id": "LGR-101",
+      "difficulty": "L2",
+      "category": "Financial/business logic",
+      "area": "fees",
+      "gold": ".demo/gold/test_fees_tiered.py",
+      "title": "Our fee on a large payment doesn't match our contract",
+      "branch": "bug/lgr-101"
+    },
+    {
+      "id": "LGR-102",
+      "difficulty": "L2",
+      "category": "Financial/business logic (rounding)",
+      "area": "refunds",
+      "gold": ".demo/gold/test_refund_allocation.py",
+      "title": "Refund confirmation says 10.00 but the customer was credited 9.99",
+      "branch": "bug/lgr-102"
+    },
+    {
+      "id": "LGR-103",
+      "difficulty": "L1",
+      "category": "Validation",
+      "area": "validation",
+      "gold": ".demo/gold/test_iban_unsupported_country.py",
+      "title": "Payout bounced days after we accepted the account at onboarding",
+      "branch": "bug/lgr-103"
+    },
+    {
+      "id": "LGR-104",
+      "difficulty": "L2",
+      "category": "API/backend behaviour",
+      "area": "api",
+      "gold": ".demo/gold/test_idempotency_key_order.py",
+      "title": "Retrying a timed-out payment with the same Idempotency-Key gets rejected",
+      "branch": "bug/lgr-104"
+    },
+    {
+      "id": "LGR-105",
+      "difficulty": "L3",
+      "category": "Transaction/payment logic",
+      "area": "payments",
+      "gold": ".demo/gold/test_capture_over_authorization.py",
+      "title": "We accepted captures totalling more than the authorization",
+      "branch": "bug/lgr-105"
+    },
+    {
+      "id": "LGR-106",
+      "difficulty": "L1",
+      "category": "Date/time and reporting",
+      "area": "reporting",
+      "gold": ".demo/gold/test_period_month_end.py",
+      "title": "February statements include days that are also on the March statement",
+      "branch": "bug/lgr-106"
+    },
+    {
+      "id": "LGR-107",
+      "difficulty": "L2",
+      "category": "Error handling",
+      "area": "fx",
+      "gold": ".demo/gold/test_fx_missing_rate.py",
+      "title": "A merchant settling in SEK was paid as if 1 USD = 1 SEK",
+      "branch": "bug/lgr-107"
+    },
+    {
+      "id": "LGR-108",
+      "difficulty": "L3",
+      "category": "Database/data handling",
+      "area": "db",
+      "gold": ".demo/gold/test_export_pagination.py",
+      "title": "Settlement export is short \u2014 merchant reconciled it and found missing transactions",
+      "branch": "bug/lgr-108"
+    }
+  ],
+  "branch_scheme": "bug/<id-lowercase>",
+  "note": "Each ticket names its own buggy branch. The lifecycle is bug/<id> \u2192 ticket \u2192 agent_fix/<run> cut from it \u2192 PR opened against it \u2192 merge \u2192 re-arm with scripts/arm_demo_branches.sh."
+}

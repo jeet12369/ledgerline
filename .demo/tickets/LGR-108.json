@@ -1,0 +1,10 @@
+{
+  "id": "LGR-108",
+  "difficulty": "L3",
+  "category": "Database/data handling",
+  "area": "db",
+  "gold": ".demo/gold/test_export_pagination.py",
+  "title": "Settlement export is short \u2014 merchant reconciled it and found missing transactions",
+  "details": "Northwind reconciled our settlement export against their own records and it doesn't match.\n\nThey have 8 settled transactions for the period. Our export gave them 3. No error, no warning, nothing in\nthe logs I can find \u2014 the file is just short. They think it's been short for about six weeks.\n\nThe rows that ARE in the file are correct and in the right order. It's the rest that never turn up.\n\nI tried it on a test merchant with a mix of settled and unsettled transactions and saw the same thing.\nA merchant whose transactions are all settled seems to come out complete, which is probably why nobody\ncaught this internally.",
+  "branch": "bug/lgr-108"
+}

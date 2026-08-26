@@ -1,0 +1,10 @@
+{
+  "id": "LGR-105",
+  "difficulty": "L3",
+  "category": "Transaction/payment logic",
+  "area": "payments",
+  "gold": ".demo/gold/test_capture_over_authorization.py",
+  "title": "We accepted captures totalling more than the authorization",
+  "details": "Risk picked this up in the weekly chargeback review.\n\nAuthorization auth_004182 held USD 100.00. The merchant captured 80.00 on the Tuesday, then captured\n80.00 again on the Thursday when the rest of the order shipped. We accepted both. The card network\ndidn't, and the second one came back as a chargeback with a fee on top.\n\nI went back through the last month and found eleven authorizations in the same state, where the captures\nadd up to more than what was held.\n\nWorth saying: when a merchant tries to capture more than the hold in one go, we do refuse it. I checked.\nSo it isn't that the check is missing entirely.",
+  "branch": "bug/lgr-105"
+}

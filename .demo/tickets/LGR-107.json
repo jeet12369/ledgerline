@@ -1,0 +1,10 @@
+{
+  "id": "LGR-107",
+  "difficulty": "L2",
+  "category": "Error handling",
+  "area": "fx",
+  "gold": ".demo/gold/test_fx_missing_rate.py",
+  "title": "A merchant settling in SEK was paid as if 1 USD = 1 SEK",
+  "details": "Treasury escalated this and it's the most expensive thing on my list.\n\nA merchant who settles in SEK was paid out for USD 100.00 and received SEK 100.00. The rate that morning\nwas about 10.4, so they got roughly a tenth of what they were owed. Three merchants are affected and\nwe're a little over USD 40,000 out of pocket.\n\nPart of this is our fault operationally: the corridor was added last week and the treasury feed hadn't\nbeen configured, so there was no USD/SEK rate published that morning. We've fixed the feed.\n\nWhat I can't accept is what the system did with a missing rate. It paid them anyway. I would rather it\nhad refused to pay at all than quietly paid a tenth \u2014 a payout we don't make is a phone call, and a\npayout we make wrongly is a recovery.",
+  "branch": "bug/lgr-107"
+}

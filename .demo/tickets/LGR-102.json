@@ -1,0 +1,10 @@
+{
+  "id": "LGR-102",
+  "difficulty": "L2",
+  "category": "Financial/business logic (rounding)",
+  "area": "refunds",
+  "gold": ".demo/gold/test_refund_allocation.py",
+  "title": "Refund confirmation says 10.00 but the customer was credited 9.99",
+  "details": "Third complaint this week, all the same shape.\n\nOrder #55120: we refunded USD 10.00 across three items. The confirmation email said 10.00. The customer's\ncard was credited 9.99. Our own per-line report shows three lines of 3.33.\n\nThe customers care about the missing penny but finance cares more: the refund total and the line\nallocations don't agree, so the settlement file doesn't balance and someone is correcting it by hand\nevery morning before it goes out.\n\nNot every refund does it. The ones that have been reported all had an amount that didn't divide neatly\nby the number of items, if that helps.",
+  "branch": "bug/lgr-102"
+}

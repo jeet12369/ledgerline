@@ -1,0 +1,10 @@
+{
+  "id": "LGR-104",
+  "difficulty": "L2",
+  "category": "API/backend behaviour",
+  "area": "api",
+  "gold": ".demo/gold/test_idempotency_key_order.py",
+  "title": "Retrying a timed-out payment with the same Idempotency-Key gets rejected",
+  "details": "From the integration team at Harbour Point.\n\nTheir client posts to /v1/payments with an Idempotency-Key. When a request times out on their side they\nretry with the same key \u2014 which is what our documentation tells them to do \u2014 and they get back:\n\n    409 {\"error\": {\"code\": \"idempotency_conflict\",\n                   \"message\": \"idempotency key 'key-1' was already used for a different request\"}}\n\nThey insist it is not a different request: same merchant, same amount, same currency, same everything.\nI compared two of their payloads and I agree with them, though they don't look byte-for-byte identical\nwhen I diff them.\n\nThe effect is worse than the error: once they hit this, that payment can't be completed at all. The key\nis spent, so they have to mint a new one and hope they aren't charging the customer twice.",
+  "branch": "bug/lgr-104"
+}
