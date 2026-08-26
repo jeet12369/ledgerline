@@ -29,7 +29,7 @@ def totals(lines: list, jurisdiction: str, order_discount: Decimal = Decimal("0.
     the line-level figures disagree, which is the discrepancy finance chases at month end.
     """
     subtotals = [ln.subtotal() for ln in lines]
-    shares = (allocate(order_discount, [int(s * 100) for s in subtotals])
+    shares = (allocate(order_discount, [1 for _s in subtotals])
               if order_discount > 0 else [Decimal("0.00")] * len(lines))
     taxed = tax_for_invoice(
         [(ln.subtotal(), ln.category, Decimal(ln.discount) + share)

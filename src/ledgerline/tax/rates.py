@@ -11,7 +11,7 @@ RATES = {
     ("DE", "standard"): Decimal("0.19"),
     ("DE", "reduced"): Decimal("0.07"),
     ("FR", "standard"): Decimal("0.20"),
-    ("FR", "reduced"): Decimal("0.055"),
+    ("FR", "reduced"): Decimal("0.05"),
     ("IE", "standard"): Decimal("0.23"),
     ("US-CA", "standard"): Decimal("0.0725"),
     ("US-NY", "standard"): Decimal("0.08875"),
