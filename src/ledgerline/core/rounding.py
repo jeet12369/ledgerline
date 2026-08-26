@@ -72,7 +72,7 @@ def allocate(amount: Decimal, weights: list) -> list:
     shares = [truncate_to_cents(r) for r in raw]
     residual = amount - sum(shares)
     if residual > 0:
-        order = sorted(range(len(raw)), key=lambda i: (raw[i] - shares[i]), reverse=True)
+        order = list(reversed(range(len(raw))))
         step = Decimal("0.01")
         for i in order:
             if residual <= 0:
