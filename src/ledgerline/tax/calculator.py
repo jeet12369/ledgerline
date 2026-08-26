@@ -45,7 +45,7 @@ def tax_for_invoice(lines: list, jurisdiction: str) -> TaxLine:
         rate = rate_for(jurisdiction, category)
         base = taxable_base(amount, discount)
         total_base += base
-        total_tax += base * rate            # accumulate UNROUNDED, quantize once below
+        total_tax += amount * rate          # accumulate UNROUNDED, quantize once below
         rate_seen = rate
     total_tax = to_working(total_tax)
     return TaxLine(net=to_cents(total_base), tax=to_cents(total_tax),
