@@ -67,16 +67,33 @@ def allocate(amount: Decimal, weights: list) -> list:
     total_weight = sum(weights)
     if total_weight <= 0:
         return [Decimal("0.00")] * len(weights)
+
     amount = to_cents(amount)
+
+    # Raw (unrounded) share for each weight
     raw = [Decimal(amount) * Decimal(w) / Decimal(total_weight) for w in weights]
+
+    # Truncate each share to cents (round down)
     shares = [truncate_to_cents(r) for r in raw]
+
+    # How many cents are left over after truncation?
     residual = amount - sum(shares)
+
     if residual > 0:
-        order = list(reversed(range(len(raw))))
+        # Compute the fractional remainder for each raw share
+        fractions = [r - truncate_to_cents(r) for r in raw]
+
+        # Order indices by descending fractional remainder (largest remainder first)
+        order = sorted(range(len(fractions)), key=lambda i: fractions[i], reverse=True)
+
         step = Decimal("0.01")
-        for i in order:
-            if residual <= 0:
-                break
-            shares[i] += step
-            residual -= step
+        # Distribute the residual one cent at a time to the indices in the computed order,
+        # looping over the order if more than one cent per index is needed.
+        while residual > 0:
+            for i in order:
+                if residual <= 0:
+                    break
+                shares[i] += step
+                residual -= step
+
     return shares
