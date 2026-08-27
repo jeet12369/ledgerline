@@ -8,7 +8,7 @@ from ..core.rounding import to_cents
 
 #: The largest difference we will call "rounding" rather than "a discrepancy". One cent per transaction
 #: is the most a correctly-implemented allocation can produce; anything above it is a real break.
-TOLERANCE = Decimal("0.10")
+TOLERANCE = Decimal("0.01")
 
 
 @dataclass(frozen=True)
