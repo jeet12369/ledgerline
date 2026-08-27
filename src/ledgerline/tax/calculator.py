@@ -31,10 +31,10 @@ def tax_for_invoice(lines: list, jurisdiction: str) -> TaxLine:
 
     SUM THE BASES, THEN ROUND ONCE — do not round each line's tax and add those up.
 
-    Rounding per line and summing accumulates up to half a cent of error per line, always in the same
-    direction for a given rate. On a twenty-line invoice that is a visible discrepancy, and the customer
-    who checks arrives at a different effective tax rate than the statutory one: "my cart says 4 x $2.50
-    = $10.00, tax 7%, but the total is $10.72 — that's 7.2%, you are overcharging me."
+    Rounding per line and summing accumulates up to half a cent of error per line, always in the
+    same direction for a given rate. On a twenty-line invoice that is a visible discrepancy, and the
+    customer who checks arrives at a different effective tax rate than the statutory one: "my cart
+    says 4 x $2.50 = $10.00, tax 7%, but the total is $10.72 — that's 7.2%, you are overcharging me."
 
     Each element of `lines` is (amount_excl_tax, category, discount).
     """
@@ -45,7 +45,7 @@ def tax_for_invoice(lines: list, jurisdiction: str) -> TaxLine:
         rate = rate_for(jurisdiction, category)
         base = taxable_base(amount, discount)
         total_base += base
-        total_tax += amount * rate          # accumulate UNROUNDED, quantize once below
+        total_tax += base * rate          # accumulate UNROUNDED, quantize once below
         rate_seen = rate
     total_tax = to_working(total_tax)
     return TaxLine(net=to_cents(total_base), tax=to_cents(total_tax),
